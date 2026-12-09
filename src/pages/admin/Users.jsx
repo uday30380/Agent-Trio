@@ -135,14 +135,15 @@ export default function Users() {
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption className="sr-only">Registered users and role permissions</caption>
               <thead className="bg-surface-container-low border-b border-outline-variant">
                 <tr>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Name</th>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Email</th>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Role</th>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Plans</th>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Last login</th>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Action</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Name</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Email</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Role</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Plans</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Last login</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">

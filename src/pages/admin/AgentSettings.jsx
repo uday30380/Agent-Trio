@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { useAgentConfig } from '../../context/AgentConfigContext.jsx';
 import { useToast } from '../../components/Toast.jsx';
@@ -15,22 +15,23 @@ export default function AgentSettings() {
   const { agentConfig, updateAgentConfig, resetAgentConfig } = useAgentConfig();
   const toast = useToast();
 
-  const [form, setForm] = useState(() => structuredClone(agentConfig || DEFAULT_AGENT_CONFIG));
+  const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
-  useEffect(() => {
-    setForm(structuredClone(agentConfig || DEFAULT_AGENT_CONFIG));
-  }, [agentConfig]);
+  const form = draft ?? agentConfig ?? DEFAULT_AGENT_CONFIG;
 
   const updateAgentField = (agentKey, field, value) => {
-    setForm((prev) => ({
-      ...prev,
-      [agentKey]: {
-        ...prev[agentKey],
-        [field]: value,
-      },
-    }));
+    setDraft((prev) => {
+      const base = prev ?? structuredClone(agentConfig || DEFAULT_AGENT_CONFIG);
+      return {
+        ...base,
+        [agentKey]: {
+          ...base[agentKey],
+          [field]: value,
+        },
+      };
+    });
   };
 
   const promptErrors = {
@@ -49,6 +50,7 @@ export default function AgentSettings() {
     setSaving(true);
     try {
       await updateAgentConfig(form);
+      setDraft(null);
       toast.success('Agent settings saved.');
     } catch (err) {
       toast.error(err?.message || 'Failed to save agent settings.');
@@ -60,8 +62,8 @@ export default function AgentSettings() {
   const handleConfirmReset = async () => {
     setSaving(true);
     try {
-      const defaults = await resetAgentConfig();
-      setForm(structuredClone(defaults));
+      await resetAgentConfig();
+      setDraft(null);
       setConfirmResetOpen(false);
       toast.info('Reset agent configuration to defaults.');
     } catch (err) {
@@ -201,7 +203,12 @@ export default function AgentSettings() {
             min="1"
             max="5"
             value={form.maxRounds || 3}
-            onChange={(e) => setForm((prev) => ({ ...prev, maxRounds: Number(e.target.value) }))}
+            onChange={(e) =>
+              setDraft((prev) => ({
+                ...(prev ?? structuredClone(agentConfig || DEFAULT_AGENT_CONFIG)),
+                maxRounds: Number(e.target.value),
+              }))
+            }
             className="w-full accent-primary"
           />
           <p className="font-body text-xs text-on-surface-variant">
@@ -218,7 +225,12 @@ export default function AgentSettings() {
                 <button
                   key={level}
                   type="button"
-                  onClick={() => setForm((prev) => ({ ...prev, strictness: level }))}
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...(prev ?? structuredClone(agentConfig || DEFAULT_AGENT_CONFIG)),
+                      strictness: level,
+                    }))
+                  }
                   className={`py-gutter-sm rounded border font-label text-label-md capitalize transition-colors duration-state-change ${
                     active
                       ? 'border-primary bg-primary-container text-on-primary-container'

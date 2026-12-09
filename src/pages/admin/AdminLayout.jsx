@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '../../components/Navbar.jsx';
+import { SkipToContentLink } from '../../components/Icons.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAgentConfig } from '../../context/AgentConfigContext.jsx';
 import { useToast } from '../../components/Toast.jsx';
@@ -119,6 +120,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface">
+      <SkipToContentLink />
       <header className="lg:hidden bg-sidebar text-on-sidebar px-gutter-md py-gutter-sm flex items-center justify-between border-b border-sidebar-surface sticky top-0 z-30">
         <Link to="/admin">
           <BrandLogo dark />
@@ -149,7 +151,7 @@ export default function AdminLayout() {
         {sidebarContent}
       </aside>
 
-      <main className="flex-1 min-w-0 p-gutter-md sm:p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg">
+      <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-gutter-md sm:p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg focus:outline-none">
         <Outlet />
       </main>
     </div>

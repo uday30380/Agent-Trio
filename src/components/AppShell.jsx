@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { BrandLogo } from './Navbar.jsx';
+import { SkipToContentLink } from './Icons.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from './Toast.jsx';
 import { AGENT_META } from '../utils/constants.js';
@@ -163,6 +164,7 @@ export default function AppShell({
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-surface">
+      <SkipToContentLink />
       {/* Mobile Top Bar */}
       <header className="lg:hidden bg-sidebar text-on-sidebar px-gutter-md py-gutter-sm flex items-center justify-between border-b border-sidebar-surface sticky top-0 z-30 no-print">
         <Link to="/plans">
@@ -208,7 +210,7 @@ export default function AppShell({
             <div className="flex items-center gap-gutter-sm">{rightSlot}</div>
           </div>
         )}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
+        <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg focus:outline-none">
           {children}
         </main>
       </div>

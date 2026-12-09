@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar, { BrandLogo } from '../components/Navbar.jsx';
 import { ScrollReveal3D, TiltCard } from '../components/Motion3D.jsx';
-import StoryScene3D from '../components/StoryScene3D.jsx';
+import StoryScene3D from '../components/Scene3D.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const STORY_CHAPTERS = [
@@ -47,7 +47,7 @@ export default function Landing() {
     <div className="min-h-screen flex flex-col bg-surface overflow-x-clip">
       <Navbar />
 
-      <main id="top" className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {/* Hero Section: Architectural Blueprint Canvas + Interactive Story 3D Viewport */}
         <section className="blueprint-grid border-b border-outline-variant relative">
           {/* Subtle architectural registration crosshairs on large screens */}
@@ -93,6 +93,7 @@ export default function Landing() {
                       <button
                         key={agent.phase}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setStoryPhase(agent.phase)}
                         className={`w-full text-left bg-surface-container-lowest border rounded-lg px-gutter-md py-3 card-shadow flex items-center justify-between gap-gutter-sm transition-all duration-150 hover:border-primary/60 ${
                           isSelected ? agent.activeRing : 'border-outline-variant'

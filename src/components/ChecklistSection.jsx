@@ -14,7 +14,7 @@ export default function ChecklistSection({
   onAddItem,
   saving = false,
 }) {
-  const safeList = Array.isArray(checklist) ? checklist : [];
+  const safeList = useMemo(() => (Array.isArray(checklist) ? checklist : []), [checklist]);
   const [priorityFilter, setPriorityFilter] = useState('All');
   const [showAdd, setShowAdd] = useState(false);
   const [newTask, setNewTask] = useState('');

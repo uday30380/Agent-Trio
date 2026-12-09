@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAgentConfig } from '../../context/AgentConfigContext.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { DEFAULT_TEMPLATES, EVENT_TYPES } from '../../utils/constants.js';
@@ -16,28 +16,30 @@ export default function Templates() {
   const { templates, updateTemplates, seedDefaults } = useAgentConfig();
   const toast = useToast();
 
-  const [draft, setDraft] = useState(() => structuredClone(templates || DEFAULT_TEMPLATES));
+  const [editedDraft, setEditedDraft] = useState(null);
   const [newCatByType, setNewCatByType] = useState({});
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
 
-  useEffect(() => {
-    setDraft(structuredClone(templates || DEFAULT_TEMPLATES));
-  }, [templates]);
+  const draft = editedDraft ?? templates ?? DEFAULT_TEMPLATES;
+  const cloneBase = () => structuredClone(editedDraft ?? templates ?? DEFAULT_TEMPLATES);
 
   const templateKeys = ['College Fest', 'Workshop', 'Birthday Party', 'Wedding', 'Corporate Meetup'];
 
   const handleSliderChange = (typeKey, category, val) => {
-    setDraft((prev) => ({
-      ...prev,
-      [typeKey]: {
-        ...prev[typeKey],
-        budgetSplit: {
-          ...(prev[typeKey]?.budgetSplit || {}),
-          [category]: Math.max(0, Math.min(100, Number(val) || 0)),
+    setEditedDraft((prev) => {
+      const base = prev ? { ...prev } : cloneBase();
+      return {
+        ...base,
+        [typeKey]: {
+          ...base[typeKey],
+          budgetSplit: {
+            ...(base[typeKey]?.budgetSplit || {}),
+            [category]: Math.max(0, Math.min(100, Number(val) || 0)),
+          },
         },
-      },
-    }));
+      };
+    });
   };
 
   const handleAddCategory = (typeKey) => {
@@ -51,16 +53,19 @@ export default function Templates() {
       toast.warning(`"${catName}" already exists in ${typeKey}.`);
       return;
     }
-    setDraft((prev) => ({
-      ...prev,
-      [typeKey]: {
-        ...prev[typeKey],
-        budgetSplit: {
-          ...existing,
-          [catName]: 0,
+    setEditedDraft((prev) => {
+      const base = prev ? { ...prev } : cloneBase();
+      return {
+        ...base,
+        [typeKey]: {
+          ...base[typeKey],
+          budgetSplit: {
+            ...existing,
+            [catName]: 0,
+          },
         },
-      },
-    }));
+      };
+    });
     setNewCatByType((prev) => ({ ...prev, [typeKey]: '' }));
   };
 
@@ -71,34 +76,43 @@ export default function Templates() {
       return;
     }
     delete existing[catName];
-    setDraft((prev) => ({
-      ...prev,
-      [typeKey]: {
-        ...prev[typeKey],
-        budgetSplit: existing,
-      },
-    }));
+    setEditedDraft((prev) => {
+      const base = prev ? { ...prev } : cloneBase();
+      return {
+        ...base,
+        [typeKey]: {
+          ...base[typeKey],
+          budgetSplit: existing,
+        },
+      };
+    });
   };
 
   const handleChecklistChange = (typeKey, rawLines) => {
     const items = rawLines.split('\n');
-    setDraft((prev) => ({
-      ...prev,
-      [typeKey]: {
-        ...prev[typeKey],
-        defaultChecklist: items,
-      },
-    }));
+    setEditedDraft((prev) => {
+      const base = prev ? { ...prev } : cloneBase();
+      return {
+        ...base,
+        [typeKey]: {
+          ...base[typeKey],
+          defaultChecklist: items,
+        },
+      };
+    });
   };
 
   const handleFieldChange = (typeKey, field, val) => {
-    setDraft((prev) => ({
-      ...prev,
-      [typeKey]: {
-        ...prev[typeKey],
-        [field]: val,
-      },
-    }));
+    setEditedDraft((prev) => {
+      const base = prev ? { ...prev } : cloneBase();
+      return {
+        ...base,
+        [typeKey]: {
+          ...base[typeKey],
+          [field]: val,
+        },
+      };
+    });
   };
 
   const handleAutoBalance = (typeKey) => {
@@ -148,6 +162,7 @@ export default function Templates() {
         };
       }
       await updateTemplates(cleaned);
+      setEditedDraft(null);
       toast.success('All event templates saved.');
     } catch (err) {
       toast.error(err?.message || 'Failed to save templates.');
@@ -160,6 +175,7 @@ export default function Templates() {
     setSeeding(true);
     try {
       await seedDefaults();
+      setEditedDraft(null);
       toast.success('Default templates seeded.');
     } catch (err) {
       toast.error(err?.message || 'Failed to seed defaults.');

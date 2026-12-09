@@ -130,16 +130,17 @@ export default function AllPlans() {
               </div>
             ) : (
               <table className="w-full text-left border-collapse">
+                <caption className="sr-only">All platform event plans</caption>
                 <thead className="bg-surface-container-low border-b border-outline-variant">
                   <tr>
-                    <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Plan name</th>
-                    <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">User</th>
-                    <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Type</th>
-                    <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Budget</th>
-                    <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Status</th>
-                    <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Rounds</th>
-                    <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Created</th>
-                    <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Actions</th>
+                    <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Plan name</th>
+                    <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">User</th>
+                    <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Type</th>
+                    <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Budget</th>
+                    <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Status</th>
+                    <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Rounds</th>
+                    <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Created</th>
+                    <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">

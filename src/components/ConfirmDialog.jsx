@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export default function ConfirmDialog({
   open,
@@ -11,8 +11,18 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  const cancelBtnRef = useRef(null);
+  const previousFocusRef = useRef(null);
+
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) {
+      previousFocusRef.current?.focus?.();
+      previousFocusRef.current = null;
+      return undefined;
+    }
+    previousFocusRef.current = document.activeElement;
+    cancelBtnRef.current?.focus?.();
+
     const handleKey = (e) => {
       if (e.key === 'Escape' && !loading) onCancel?.();
     };
@@ -59,6 +69,7 @@ export default function ConfirmDialog({
 
         <div className="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
           <button
+            ref={cancelBtnRef}
             type="button"
             disabled={loading}
             onClick={onCancel}

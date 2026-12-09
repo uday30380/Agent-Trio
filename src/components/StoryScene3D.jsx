@@ -441,8 +441,18 @@ export default function StoryScene3D({
       // Keep borderMat referenced cleanly for disposal tracking
       void borderMat;
 
-      const animate = () => {
+      let inViewport = true;
+      let frameRequested = false;
+
+      const scheduleFrame = () => {
+        if (frameRequested || document.hidden || !inViewport) return;
+        frameRequested = true;
         frameId = requestAnimationFrame(animate);
+      };
+
+      const animate = () => {
+        frameRequested = false;
+        if (document.hidden || !inViewport) return;
         const t = clock.getElapsedTime();
         const { storyPhase: phase, venueType: vt, guests: gCount, dragThetaOffset, dragPhiOffset } =
           stateRef.current;
@@ -535,12 +545,34 @@ export default function StoryScene3D({
         screenMat.emissiveIntensity = phase === 'approved' ? 0.65 : 0.3;
 
         renderer.render(scene, camera);
+        scheduleFrame();
       };
 
-      animate();
+      let visibilityObserver;
+      if (typeof IntersectionObserver !== 'undefined') {
+        visibilityObserver = new IntersectionObserver(
+          (entries) => {
+            inViewport = Boolean(entries[0]?.isIntersecting);
+            if (inViewport) scheduleFrame();
+          },
+          { threshold: 0.05 }
+        );
+        visibilityObserver.observe(container);
+      }
+
+      const onVisibilityChange = () => {
+        if (!document.hidden && inViewport) {
+          scheduleFrame();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+
+      scheduleFrame();
 
       return () => {
         cancelAnimationFrame(frameId);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        visibilityObserver?.disconnect();
         domEl.removeEventListener('pointerdown', onPointerDown);
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
@@ -553,7 +585,7 @@ export default function StoryScene3D({
       };
     } catch (err) {
       console.warn('3D scene fallback activated:', err);
-      setWebglReady(false);
+      queueMicrotask(() => setWebglReady(false));
       return undefined;
     }
   }, [webglReady]);

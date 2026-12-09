@@ -177,12 +177,13 @@ export default function IssueAnalytics() {
             </div>
           ) : (
             <table className="w-full text-left border-collapse">
+              <caption className="sr-only">Devil&apos;s Advocate flagged issue analytics by event type</caption>
               <thead className="bg-surface-container-low border-b border-outline-variant">
                 <tr>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Issue Category</th>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Event Type</th>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Count</th>
-                  <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Updated</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Issue Category</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Event Type</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Count</th>
+                  <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Updated</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">

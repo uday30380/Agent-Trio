@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
 import AppShell from '../components/AppShell.jsx';
 import Timeline from '../components/Timeline.jsx';
 import BudgetDonut from '../components/BudgetDonut.jsx';
 import ChecklistSection from '../components/ChecklistSection.jsx';
-import StoryScene3D from '../components/StoryScene3D.jsx';
+import PlanReportDocument from '../components/PlanReportDocument.jsx';
+import StoryScene3D from '../components/Scene3D.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 import { PageLoadingSkeleton } from '../components/Skeletons.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -33,34 +32,31 @@ export default function PlanView() {
   const toast = useToast();
   const fullReportRef = useRef(null);
 
-  const [plan, setPlan] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [planState, setPlanState] = useState({ loadedId: null, data: null, error: '' });
   const [activeTab, setActiveTab] = useState('schedule');
   const [savingChecklist, setSavingChecklist] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [liveAudit, setLiveAudit] = useState(null);
   const [show3DPreview, setShow3DPreview] = useState(false);
 
+  const loading = planState.loadedId !== id;
+  const plan = planState.loadedId === id ? planState.data : null;
+  const error = planState.loadedId === id ? planState.error : '';
+
   useEffect(() => {
     let mounted = true;
-    setLoading(true);
-    setError('');
     getPlanById(id)
       .then((data) => {
         if (!mounted) return;
         if (!data) {
-          setError('Plan not found or you do not have permission to view it.');
+          setPlanState({ loadedId: id, data: null, error: 'Plan not found or you do not have permission to view it.' });
         } else {
-          setPlan(data);
+          setPlanState({ loadedId: id, data, error: '' });
         }
       })
       .catch((err) => {
         if (!mounted) return;
-        setError(err?.message || 'Unable to load this event plan.');
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
+        setPlanState({ loadedId: id, data: null, error: err?.message || 'Unable to load this event plan.' });
       });
     return () => {
       mounted = false;
@@ -73,12 +69,18 @@ export default function PlanView() {
       idx === index ? { ...item, done: !item.done } : item
     );
     const previous = plan.checklist;
-    setPlan((p) => ({ ...p, checklist: updated }));
+    setPlanState((prev) => ({
+      ...prev,
+      data: prev.data ? { ...prev.data, checklist: updated } : prev.data,
+    }));
     setSavingChecklist(true);
     try {
       await updatePlanChecklist(plan.id, updated);
     } catch (err) {
-      setPlan((p) => ({ ...p, checklist: previous }));
+      setPlanState((prev) => ({
+        ...prev,
+        data: prev.data ? { ...prev.data, checklist: previous } : prev.data,
+      }));
       toast.error(err?.message || 'Could not save checklist change.');
     } finally {
       setSavingChecklist(false);
@@ -89,13 +91,19 @@ export default function PlanView() {
     if (!plan) return;
     const updated = [...(plan.checklist || []), newItem];
     const previous = plan.checklist;
-    setPlan((p) => ({ ...p, checklist: updated }));
+    setPlanState((prev) => ({
+      ...prev,
+      data: prev.data ? { ...prev.data, checklist: updated } : prev.data,
+    }));
     setSavingChecklist(true);
     try {
       await updatePlanChecklist(plan.id, updated);
       toast.success('Checklist item added.');
     } catch (err) {
-      setPlan((p) => ({ ...p, checklist: previous }));
+      setPlanState((prev) => ({
+        ...prev,
+        data: prev.data ? { ...prev.data, checklist: previous } : prev.data,
+      }));
       toast.error(err?.message || 'Could not save new checklist item.');
     } finally {
       setSavingChecklist(false);
@@ -117,6 +125,11 @@ export default function PlanView() {
     setExportingPdf(true);
     try {
       if (fullReportRef.current) {
+        // Dynamically load heavy PDF & canvas exporters only on user demand
+        const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+          import('html2canvas'),
+          import('jspdf'),
+        ]);
         const canvas = await html2canvas(fullReportRef.current, {
           scale: 2,
           useCORS: true,
@@ -180,6 +193,31 @@ export default function PlanView() {
     }
   };
 
+  const input = useMemo(() => plan?.input || {}, [plan]);
+  const schedule = useMemo(() => plan?.schedule || [], [plan]);
+  const budget = useMemo(() => plan?.budget || [], [plan]);
+  const checklist = useMemo(() => plan?.checklist || [], [plan]);
+  const risks = useMemo(() => plan?.risks || [], [plan]);
+  const vendorNotes = useMemo(() => plan?.vendorNotes || [], [plan]);
+  const agentLog = useMemo(() => plan?.agentLog || [], [plan]);
+
+  const { totalAllocated, bufferAmount, doneChecklist, checklistPct, costPerGuest } = useMemo(() => {
+    const alloc = budget.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    const buffer = budget
+      .filter((row) => /buffer|contingenc|reserve/i.test(row.category || ''))
+      .reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+    const done = checklist.filter((c) => c.done).length;
+    const pct = checklist.length > 0 ? Math.round((done / checklist.length) * 100) : 0;
+    const perGuest = Math.round(alloc / Math.max(1, Number(input.guests) || 1));
+    return { totalAllocated: alloc, bufferAmount: buffer, doneChecklist: done, checklistPct: pct, costPerGuest: perGuest };
+  }, [budget, checklist, input.guests]);
+
+  const pillarStats = useMemo(() => summarizeProblemPillars(risks), [risks]);
+  const deterministicAudit = useMemo(
+    () => liveAudit || validatePlanDraft({ schedule, budget, checklist }, input),
+    [liveAudit, schedule, budget, checklist, input]
+  );
+
   if (loading) {
     return <PageLoadingSkeleton />;
   }
@@ -206,28 +244,9 @@ export default function PlanView() {
     );
   }
 
-  const {
-    input = {},
-    schedule = [],
-    budget = [],
-    checklist = [],
-    risks = [],
-    vendorNotes = [],
-    agentLog = [],
-  } = plan;
-
   const rounds = plan.revisionRounds || 1;
   const unresolvedCount = risks.filter((r) => !r.resolved).length;
   const resolvedCount = risks.filter((r) => r.resolved).length;
-  const totalAllocated = budget.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const bufferAmount = budget
-    .filter((row) => /buffer|contingenc|reserve/i.test(row.category || ''))
-    .reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
-  const doneChecklist = checklist.filter((c) => c.done).length;
-  const checklistPct = checklist.length > 0 ? Math.round((doneChecklist / checklist.length) * 100) : 0;
-  const costPerGuest = Math.round(totalAllocated / Math.max(1, Number(input.guests) || 1));
-  const pillarStats = summarizeProblemPillars(risks);
-  const deterministicAudit = liveAudit || validatePlanDraft({ schedule, budget, checklist }, input);
 
   const handleRunLiveAudit = () => {
     const result = validatePlanDraft({ schedule, budget, checklist }, input);
@@ -456,6 +475,7 @@ export default function PlanView() {
             role="tabpanel"
             id="fp-panel-schedule"
             aria-labelledby="fp-tab-schedule"
+            tabIndex={0}
             hidden={activeTab !== 'schedule'}
             className="pt-gutter-lg flex flex-col gap-gutter-lg"
           >
@@ -485,6 +505,7 @@ export default function PlanView() {
             role="tabpanel"
             id="fp-panel-budget"
             aria-labelledby="fp-tab-budget"
+            tabIndex={0}
             hidden={activeTab !== 'budget'}
             className="pt-gutter-lg"
           >
@@ -496,6 +517,7 @@ export default function PlanView() {
             role="tabpanel"
             id="fp-panel-checklist"
             aria-labelledby="fp-tab-checklist"
+            tabIndex={0}
             hidden={activeTab !== 'checklist'}
             className="pt-gutter-lg"
           >
@@ -513,6 +535,7 @@ export default function PlanView() {
             role="tabpanel"
             id="fp-panel-risk"
             aria-labelledby="fp-tab-risk"
+            tabIndex={0}
             hidden={activeTab !== 'risk'}
             className="pt-gutter-lg flex flex-col gap-gutter-lg"
           >
@@ -683,95 +706,18 @@ export default function PlanView() {
         </div>
 
         {/* Dedicated Offscreen + Print Dossier for Complete Multi-Section PDF Export */}
-        <div className="fixed -left-[9999px] top-0 w-[820px] print:static print:w-full print:block">
-          <div ref={fullReportRef} className="bg-white text-on-surface p-8 flex flex-col gap-6 font-body">
-            <div className="border-b-2 border-primary pb-4 flex justify-between items-start">
-              <div>
-                <p className="font-mono text-xs text-primary uppercase tracking-wider">Agent Trio · Verified Event Plan</p>
-                <h1 className="font-headline text-2xl font-bold mt-1">{input.name || input.eventType}</h1>
-                <p className="text-sm text-on-surface-variant mt-1">
-                  {formatDate(input.date)} · {formatTime12h(input.startTime)} – {formatTime12h(input.endTime)} ·{' '}
-                  {Number(input.guests || 0).toLocaleString('en-IN')} guests · {input.venueType} · Budget {formatINR(input.budget)}
-                </p>
-              </div>
-              <span className="px-3 py-1 rounded-full bg-success-container text-on-success-container text-xs font-semibold">
-                {plan.status === 'approved' ? `Approved (${rounds} rounds)` : `Approved w/ Warnings (${rounds} rounds)`}
-              </span>
-            </div>
-
-            <div>
-              <h2 className="font-headline text-lg font-semibold mb-2">1. Schedule</h2>
-              <table className="w-full text-left border-collapse border border-outline-variant text-sm">
-                <thead className="bg-surface-container-low">
-                  <tr>
-                    <th className="p-2 border-b border-outline-variant">Time</th>
-                    <th className="p-2 border-b border-outline-variant">Activity</th>
-                    <th className="p-2 border-b border-outline-variant">Owner</th>
-                    <th className="p-2 border-b border-outline-variant">Notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {schedule.map((s, i) => (
-                    <tr key={i} className="border-b border-outline-variant">
-                      <td className="p-2 font-mono whitespace-nowrap">{formatTime12h(s.start)} – {formatTime12h(s.end)}</td>
-                      <td className="p-2 font-medium">{s.activity}</td>
-                      <td className="p-2">{s.owner}</td>
-                      <td className="p-2 text-on-surface-variant">{s.notes}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div>
-              <h2 className="font-headline text-lg font-semibold mb-2">2. Budget Split ({formatINR(totalAllocated)} / {formatINR(input.budget)})</h2>
-              <table className="w-full text-left border-collapse border border-outline-variant text-sm">
-                <thead className="bg-surface-container-low">
-                  <tr>
-                    <th className="p-2 border-b border-outline-variant">Category</th>
-                    <th className="p-2 border-b border-outline-variant text-right">%</th>
-                    <th className="p-2 border-b border-outline-variant text-right">Amount</th>
-                    <th className="p-2 border-b border-outline-variant">Notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {budget.map((b, i) => (
-                    <tr key={i} className="border-b border-outline-variant">
-                      <td className="p-2 font-medium">{b.category}</td>
-                      <td className="p-2 font-mono text-right">{b.percentage}%</td>
-                      <td className="p-2 font-mono text-right">{formatINR(b.amount)}</td>
-                      <td className="p-2 text-on-surface-variant">{b.notes}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div>
-              <h2 className="font-headline text-lg font-semibold mb-2">3. Checklist ({doneChecklist}/{checklist.length} done)</h2>
-              <ul className="space-y-1 text-sm">
-                {checklist.map((c, i) => (
-                  <li key={i}>
-                    [{c.done ? 'x' : ' '}] <strong>[{(c.phase || 'before').toUpperCase()}]</strong> {c.task} ({c.priority} · Due {formatDate(c.dueDate, { includeYear: false })})
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {risks.length > 0 && (
-              <div>
-                <h2 className="font-headline text-lg font-semibold mb-2">4. Devil&apos;s Advocate Risk Report</h2>
-                <ul className="space-y-1 text-sm">
-                  {risks.map((r, i) => (
-                    <li key={i}>
-                      <strong>[{r.resolved ? 'RESOLVED' : 'OPEN'} · {r.category}]</strong> {r.description}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </div>
+        <PlanReportDocument
+          ref={fullReportRef}
+          input={input}
+          status={plan.status}
+          rounds={rounds}
+          schedule={schedule}
+          budget={budget}
+          checklist={checklist}
+          risks={risks}
+          totalAllocated={totalAllocated}
+          doneChecklist={doneChecklist}
+        />
       </div>
     </AppShell>
   );

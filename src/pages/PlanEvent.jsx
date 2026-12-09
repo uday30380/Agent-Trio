@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AppShell from '../components/AppShell.jsx';
-import StoryScene3D from '../components/StoryScene3D.jsx';
+import StoryScene3D from '../components/Scene3D.jsx';
 import { useAgentConfig } from '../context/AgentConfigContext.jsx';
 import {
   DEFAULT_TEMPLATES,

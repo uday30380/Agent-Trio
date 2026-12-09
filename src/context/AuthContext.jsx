@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../firebase/config.js';
 import { ensureUserProfile, getUserProfile } from '../firebase/db.js';
@@ -19,7 +19,6 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
-      setLoading(false);
       return undefined;
     }
 
@@ -54,12 +53,12 @@ export function AuthProvider({ children }) {
     return () => unsubscribe();
   }, []);
 
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     if (!user) return null;
     const fresh = await getUserProfile(user.uid);
     if (fresh) setProfile(fresh);
     return fresh;
-  };
+  }, [user]);
 
   const value = useMemo(
     () => ({
@@ -95,7 +94,7 @@ export function AuthProvider({ children }) {
       },
       refreshProfile,
     }),
-    [user, profile, loading]
+    [user, profile, loading, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

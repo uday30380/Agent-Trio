@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { SkipToContentLink } from './Icons.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getInitials } from '../utils/formatters.js';
 import { useToast } from './Toast.jsx';
@@ -78,6 +79,7 @@ export default function Navbar({ rightSlot = null }) {
 
   return (
     <header className="bg-surface-container-lowest/95 backdrop-blur-sm border-b border-outline-variant sticky top-0 z-30 no-print">
+      <SkipToContentLink />
       <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-lg">
           <Link to={isAuthenticated ? '/plans' : '/'} className="focus-visible:outline-primary rounded-md">

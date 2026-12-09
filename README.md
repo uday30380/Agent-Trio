@@ -108,7 +108,8 @@ If `maxRounds` (default `3`) is reached without full approval, the orchestrator 
 ```text
 PROMPTWARS/
 ├── .env.example                 # Environment variable template (never commit .env.local)
-├── firebase.json                # Hosting SPA rewrites, firestore rules & indexes config
+├── eslint.config.js             # ESLint 9 + React Hooks + JSX quality enforcement
+├── firebase.json                # Hosting SPA rewrites, security headers, firestore rules & indexes
 ├── firestore.indexes.json       # Composite index for userId + createdAt plan queries
 ├── firestore.rules              # RBAC, owner isolation, strict schema & role-escalation locks
 ├── scripts/
@@ -119,15 +120,18 @@ PROMPTWARS/
     │   ├── workhorse.js         # Topological step execution & targeted revision patching
     │   ├── devilsAdvocate.js    # Layer A deterministic + Layer B Gemini critique
     │   ├── orchestrator.js      # Real-time event-emitting collaboration loop
+    │   ├── demoClient.js        # Isolated offline Demo Preview agent simulation
     │   ├── prompts.js           # Role prompts, constraints, good/bad JSON examples
     │   ├── validators.js        # Pure deterministic verification & pillar categorization
-    │   ├── validators.test.js   # 13 Vitest deterministic validator tests
-    │   └── orchestrator.test.js # 2 Vitest orchestration revision & max-rounds tests
+    │   ├── validators.test.js   # Vitest deterministic validator tests
+    │   ├── agents.test.js       # Vitest Mastermind/Workhorse/Devil's Advocate unit tests
+    │   └── orchestrator.test.js # Vitest orchestration revision & max-rounds tests
     ├── components/              # AppShell, Navbar, AgentCard, BudgetDonut, ChecklistSection,
-    │                            # Timeline, StoryScene3D, Motion3D, ConfirmDialog, ErrorBoundary,
-    │                            # Skeletons, StatusBadge, Toast
+    │                            # PlanReportDocument, Timeline, Scene3D, StoryScene3D, Motion3D,
+    │                            # ConfirmDialog, ErrorBoundary, Icons, Skeletons, StatusBadge,
+    │                            # Toast & ui.test.jsx component tests
     ├── context/                 # AuthContext.jsx & AgentConfigContext.jsx
-    ├── firebase/                # config.js, auth.js, db.js, ai.js, seed.js
+    ├── firebase/                # config.js, auth.js, db.js, ai.js, ai.test.js, seed.js
     ├── pages/
     │   ├── Landing.jsx          # Hero 3D twin, Single AI vs Trio inspector, 3 failure pillars
     │   ├── Login.jsx            # Google + Email/Password login, signup, reset + admin link
@@ -145,7 +149,7 @@ PROMPTWARS/
     │       ├── AgentSettings.jsx# Live prompts, temperatures, agent toggles, strictness & rounds
     │       └── IssueAnalytics.jsx# Flagged risk frequency charts by category & event type
     ├── routes/                  # ProtectedRoute.jsx & AdminRoute.jsx
-    └── utils/                   # constants.js (GEMINI_MODEL) & formatters.js (INR, IST dates, share text)
+    └── utils/                   # constants.js (GEMINI_MODEL), formatters.js & formatters.test.js
 ```
 
 ---
@@ -180,9 +184,12 @@ Populate `.env.local` with your Firebase Web App config (`VITE_FIREBASE_API_KEY`
 2. **Firestore Database:** Create database and deploy `firestore.rules` + `firestore.indexes.json`.
 3. **Firebase AI Logic (Build → AI Logic):** Enable **Gemini Developer API** *(if enabling App Check enforcement, set either `VITE_FIREBASE_RECAPTCHA_SITE_KEY` or `VITE_FIREBASE_RECAPTCHA_ENTERPRISE_SITE_KEY` in `.env.local`)*.
 
-### 3. Run Tests, Orchestrator Simulation & Build
+### 3. Run Lint, Tests, Orchestrator Simulation & Build
 ```bash
-# Run deterministic validator & orchestrator Vitest suite (15 tests)
+# Run ESLint across src/
+npm run lint
+
+# Run unit & component Vitest suite (validators, agents, orchestrator, ai, formatters, UI)
 npm test
 
 # Run standalone console multi-agent loop test
@@ -191,7 +198,7 @@ npm run test:orchestrator
 # Start local dev server
 npm run dev
 
-# Build production bundle into dist/
+# Build code-split production bundle into dist/
 npm run build
 ```
 

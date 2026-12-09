@@ -23,8 +23,7 @@ export default function MyPlans() {
   const { user, isFirebaseConfigured } = useAuth();
   const toast = useToast();
 
-  const [plans, setPlans] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [planState, setPlanState] = useState({ loadedUid: null, list: [] });
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -32,22 +31,23 @@ export default function MyPlans() {
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  const plans = planState.list;
+  const loading = Boolean(user && isFirebaseConfigured && planState.loadedUid !== user.uid);
+
   useEffect(() => {
     let mounted = true;
     if (!user || !isFirebaseConfigured) {
-      setLoading(false);
       return undefined;
     }
-    setLoading(true);
     getUserPlans(user.uid)
       .then((list) => {
-        if (mounted) setPlans(list);
+        if (mounted) setPlanState({ loadedUid: user.uid, list });
       })
       .catch((err) => {
-        if (mounted) toast.error(err?.message || 'Failed to load saved plans.');
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setPlanState({ loadedUid: user.uid, list: [] });
+          toast.error(err?.message || 'Failed to load saved plans.');
+        }
       });
     return () => {
       mounted = false;
@@ -103,7 +103,10 @@ export default function MyPlans() {
     setDeleting(true);
     try {
       await deletePlan(confirmTarget.id);
-      setPlans((prev) => prev.filter((p) => p.id !== confirmTarget.id));
+      setPlanState((prev) => ({
+        ...prev,
+        list: prev.list.filter((p) => p.id !== confirmTarget.id),
+      }));
       toast.success(`Deleted "${confirmTarget.title}".`);
       setConfirmTarget(null);
     } catch (err) {

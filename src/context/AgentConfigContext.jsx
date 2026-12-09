@@ -37,8 +37,23 @@ export function AgentConfigProvider({ children }) {
   }, [isAuthenticated, isFirebaseConfigured]);
 
   useEffect(() => {
-    reloadConfig();
-  }, [reloadConfig]);
+    let active = true;
+    if (!isFirebaseConfigured || !isAuthenticated) {
+      return undefined;
+    }
+    Promise.all([getAgentConfig(), getTemplates()])
+      .then(([cfg, tpls]) => {
+        if (!active) return;
+        setAgentConfig(cfg);
+        setTemplates(tpls);
+      })
+      .catch((error) => {
+        console.warn('Using fallback agent config/templates:', error?.message || error);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, isFirebaseConfigured]);
 
   const updateAgentConfig = useCallback(async (nextConfig) => {
     const saved = await saveAgentConfig(nextConfig);

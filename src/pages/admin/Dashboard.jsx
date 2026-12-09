@@ -43,8 +43,24 @@ export default function Dashboard() {
   }, [toast]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let active = true;
+    Promise.all([getAllPlans(), getAllUsers(), getIssueStats()])
+      .then(([p, u, s]) => {
+        if (!active) return;
+        setPlans(p);
+        setUsers(u);
+        setIssueStats(s);
+      })
+      .catch((err) => {
+        if (active) toast.error(err?.message || 'Unable to load dashboard metrics.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [toast]);
 
   const metrics = useMemo(() => {
     const totalPlans = plans.length;
@@ -237,13 +253,14 @@ export default function Dashboard() {
           </p>
         ) : (
           <table className="w-full text-left border-collapse">
+            <caption className="sr-only">Recent event plans activity</caption>
             <thead className="bg-surface-container-low border-b border-outline-variant">
               <tr>
-                <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Event</th>
-                <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Organiser</th>
-                <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Budget</th>
-                <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Rounds</th>
-                <th className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Status</th>
+                <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Event</th>
+                <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Organiser</th>
+                <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Budget</th>
+                <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Rounds</th>
+                <th scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant">
