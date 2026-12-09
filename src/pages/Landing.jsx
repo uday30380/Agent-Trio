@@ -13,6 +13,30 @@ const STORY_CHAPTERS = [
   { key: 'approved', label: '5. Verified', role: 'Ready' },
 ];
 
+const HERO_AGENT_PILLS = [
+  {
+    phase: 'planning',
+    name: 'Mastermind',
+    desc: 'Breaks brief into ordered steps',
+    dotClass: 'bg-agent-mastermind',
+    activeRing: 'border-agent-mastermind ring-2 ring-agent-mastermind/15',
+  },
+  {
+    phase: 'building',
+    name: 'Workhorse',
+    desc: 'Builds schedule, INR budget & checklist',
+    dotClass: 'bg-agent-workhorse',
+    activeRing: 'border-agent-workhorse ring-2 ring-agent-workhorse/15',
+  },
+  {
+    phase: 'reviewing',
+    name: "Devil's Advocate",
+    desc: 'Audits risks & returns fixes',
+    dotClass: 'bg-agent-advocate',
+    activeRing: 'border-agent-advocate ring-2 ring-agent-advocate/15',
+  },
+];
+
 export default function Landing() {
   const { isAuthenticated } = useAuth();
   const [storyPhase, setStoryPhase] = useState('reviewing');
@@ -24,106 +48,151 @@ export default function Landing() {
       <Navbar />
 
       <main id="top" className="flex-1">
-        {/* Hero Section: Narrative + Interactive Story-Based 3D Venue Model */}
-        <section className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg py-section">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-            <div className="lg:col-span-5 flex flex-col items-start gap-gutter-lg">
-              <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-md">
-                <span className="w-2 h-2 rounded-full bg-primary" aria-hidden="true" />
-                Built for college fests, workshops &amp; birthday parties
-              </span>
-              <h1 className="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
-                Three AI agents. One plan you can actually trust.
-              </h1>
-              <p className="font-body text-body-lg text-on-surface-variant text-pretty">
-                A single AI can draft a plan quickly, but it won&apos;t catch its own overspending, overlapping timings, or forgotten items.
-                Watch Mastermind architect, Workhorse build, and Devil&apos;s Advocate stress-test your event until it&apos;s ready.
-              </p>
+        {/* Hero Section: Architectural Blueprint Canvas + Interactive Story 3D Viewport */}
+        <section className="blueprint-grid border-b border-outline-variant relative">
+          {/* Subtle architectural registration crosshairs on large screens */}
+          <span
+            aria-hidden="true"
+            className="hidden xl:block absolute top-6 left-8 font-mono text-xs text-outline/45 select-none"
+          >
+            +
+          </span>
+          <span
+            aria-hidden="true"
+            className="hidden xl:block absolute bottom-6 right-8 font-mono text-xs text-outline/45 select-none"
+          >
+            +
+          </span>
 
-              <div className="flex flex-wrap items-center gap-gutter-md">
-                <Link
-                  to={isAuthenticated ? '/plan' : '/login'}
-                  state={!isAuthenticated ? { from: { pathname: '/plan' } } : undefined}
-                  className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary shadow-sm hover:opacity-95 transition-opacity duration-state-change font-label text-label-lg"
-                >
-                  <span>Plan my event</span>
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                    arrow_forward
-                  </span>
-                </Link>
-                <a
-                  href="#single-vs-trio"
-                  className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-state-change font-label text-label-lg"
-                >
-                  Single AI vs. Trio
-                </a>
-              </div>
+          <div className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg py-section">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+              {/* Left Editorial Panel & Interactive Agent Role Stack */}
+              <div className="lg:col-span-5 flex flex-col items-start gap-gutter-md">
+                <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant shadow-sm font-mono text-[11px] tracking-wider text-on-surface-variant uppercase">
+                  EVENT OPS · PROMPTWARS × SYNTAX SQUAD
+                </span>
 
-              <div className="grid grid-cols-3 gap-gutter-md w-full pt-gutter-md border-t border-outline-variant">
-                <div>
-                  <p className="font-mono text-title-md text-on-surface tabular-nums">2-Layer</p>
-                  <p className="font-label text-label-md text-on-surface-variant">Code + AI Critique</p>
+                <div className="flex flex-col gap-gutter-xs">
+                  <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-on-surface">
+                    Agent Trio
+                  </h1>
+                  <p className="font-headline text-headline-md text-on-surface">
+                    Three AI agents. One plan you can actually trust.
+                  </p>
+                  <p className="font-body text-body-md text-on-surface-variant mt-1">
+                    A single AI drafts fast, but misses overspending, clashing timings, and forgotten items.
+                    Click any role card to inspect how the trio designs and stress-tests your venue live.
+                  </p>
                 </div>
-                <div>
-                  <p className="font-mono text-title-md text-on-surface tabular-nums">±2% Cap</p>
-                  <p className="font-label text-label-md text-on-surface-variant">Hard INR Guardrail</p>
-                </div>
-                <div>
-                  <p className="font-mono text-title-md text-on-surface tabular-nums">Targeted</p>
-                  <p className="font-label text-label-md text-on-surface-variant">Step-Only Fixes</p>
-                </div>
-              </div>
-            </div>
 
-            {/* Interactive 3D Story Diorama */}
-            <div className="lg:col-span-7 flex flex-col gap-gutter-sm">
-              <StoryScene3D
-                storyPhase={storyPhase}
-                venueType={previewVenue}
-                guests={300}
-                eventName="TechNova College Fest · 3D Twin"
-                heightClass="h-[320px] sm:h-[370px]"
-              />
-
-              {/* Story Chapter Stepper + Venue Switcher */}
-              <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-sm card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="3D Story chapters">
-                  {STORY_CHAPTERS.map((ch) => {
-                    const active = storyPhase === ch.key;
+                {/* Stacked Agent Role Cards (synced with 3D Venue Twin) */}
+                <div className="w-full flex flex-col gap-2.5" role="group" aria-label="Agent roles">
+                  {HERO_AGENT_PILLS.map((agent) => {
+                    const isSelected = storyPhase === agent.phase;
                     return (
                       <button
-                        key={ch.key}
+                        key={agent.phase}
                         type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setStoryPhase(ch.key)}
-                        className={`px-2.5 py-1 rounded font-label text-label-md transition-colors ${
-                          active
-                            ? 'bg-primary text-on-primary shadow-sm'
-                            : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+                        onClick={() => setStoryPhase(agent.phase)}
+                        className={`w-full text-left bg-surface-container-lowest border rounded-lg px-gutter-md py-3 card-shadow flex items-center justify-between gap-gutter-sm transition-all duration-150 hover:border-primary/60 ${
+                          isSelected ? agent.activeRing : 'border-outline-variant'
                         }`}
                       >
-                        {ch.label}
+                        <div className="flex items-start gap-3 min-w-0">
+                          <span
+                            className={`w-3 h-3 rounded-full ${agent.dotClass} mt-1.5 shrink-0`}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-title text-title-md text-on-surface leading-tight">
+                              {agent.name}
+                            </p>
+                            <p className="font-body text-body-md text-on-surface-variant mt-0.5 truncate">
+                              {agent.desc}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono text-[11px] text-outline shrink-0">
+                          {isSelected ? 'Inspecting' : 'View →'}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="flex items-center gap-1 self-end sm:self-center">
-                  {['Indoor', 'Hybrid'].map((vt) => (
-                    <button
-                      key={vt}
-                      type="button"
-                      onClick={() => setPreviewVenue(vt)}
-                      className={`px-2 py-1 rounded font-mono text-[11px] border ${
-                        previewVenue === vt
-                          ? 'border-primary bg-primary-container text-on-primary-container'
-                          : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
-                      }`}
-                    >
-                      {vt}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center gap-gutter-sm pt-1">
+                  <Link
+                    to={isAuthenticated ? '/plan' : '/login'}
+                    state={!isAuthenticated ? { from: { pathname: '/plan' } } : undefined}
+                    className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary shadow-sm hover:opacity-95 transition-opacity duration-state-change font-label text-label-lg"
+                  >
+                    <span>Plan my event</span>
+                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                      arrow_forward
+                    </span>
+                  </Link>
+                  <a
+                    href="#single-vs-trio"
+                    className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-state-change font-label text-label-lg"
+                  >
+                    Single AI vs. Trio
+                  </a>
+                </div>
+              </div>
+
+              {/* Right Framed 3D Architectural Diorama + Chapter Stepper */}
+              <div className="lg:col-span-7 flex flex-col gap-gutter-sm">
+                <div className="p-2 sm:p-2.5 rounded-xl bg-surface-container-lowest/80 border border-outline-variant card-shadow backdrop-blur-sm">
+                  <StoryScene3D
+                    storyPhase={storyPhase}
+                    venueType={previewVenue}
+                    guests={300}
+                    eventName="TechNova College Fest · 3D Twin"
+                    heightClass="h-[340px] sm:h-[400px]"
+                    showBudgetOverlay
+                  />
+                </div>
+
+                {/* Story Chapter Stepper + Venue Switcher */}
+                <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-sm card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="3D Story chapters">
+                    {STORY_CHAPTERS.map((ch) => {
+                      const active = storyPhase === ch.key;
+                      return (
+                        <button
+                          key={ch.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setStoryPhase(ch.key)}
+                          className={`px-2.5 py-1 rounded font-label text-label-md transition-colors ${
+                            active
+                              ? 'bg-primary text-on-primary shadow-sm'
+                              : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface'
+                          }`}
+                        >
+                          {ch.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-1 self-end sm:self-center">
+                    {['Indoor', 'Hybrid'].map((vt) => (
+                      <button
+                        key={vt}
+                        type="button"
+                        onClick={() => setPreviewVenue(vt)}
+                        className={`px-2 py-1 rounded font-mono text-[11px] border ${
+                          previewVenue === vt
+                            ? 'border-primary bg-primary-container text-on-primary-container'
+                            : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-low'
+                        }`}
+                      >
+                        {vt}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

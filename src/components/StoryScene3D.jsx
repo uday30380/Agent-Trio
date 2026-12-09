@@ -75,6 +75,7 @@ export default function StoryScene3D({
   heightClass = 'h-[340px] sm:h-[390px]',
   showCaption = true,
   interactiveHint = true,
+  showBudgetOverlay = false,
 }) {
   const mountRef = useRef(null);
   const stateRef = useRef({
@@ -230,13 +231,15 @@ export default function StoryScene3D({
       topBeam.position.set(0, 2.52, -3.45);
       stageGroup.add(leftPillar, rightPillar, topBeam);
 
-      // Dual Projector Screens
-      const scrGeo = track(new THREE.BoxGeometry(1.15, 0.72, 0.08));
-      const scrLeft = new THREE.Mesh(scrGeo, screenMat);
-      scrLeft.position.set(-1.15, 1.55, -3.35);
-      const scrRight = new THREE.Mesh(scrGeo, screenMat);
-      scrRight.position.set(1.15, 1.55, -3.35);
-      stageGroup.add(scrLeft, scrRight);
+      // Center + Flanking Stage LED Screens
+      const scrCenter = new THREE.Mesh(track(new THREE.BoxGeometry(1.55, 0.92, 0.08)), screenMat);
+      scrCenter.position.set(0, 1.56, -3.35);
+      const scrSideGeo = track(new THREE.BoxGeometry(0.95, 0.66, 0.08));
+      const scrLeft = new THREE.Mesh(scrSideGeo, screenMat);
+      scrLeft.position.set(-1.38, 1.48, -3.32);
+      const scrRight = new THREE.Mesh(scrSideGeo, screenMat);
+      scrRight.position.set(1.38, 1.48, -3.32);
+      stageGroup.add(scrCenter, scrLeft, scrRight);
 
       // --- GROUP 2: WORKHORSE GUEST CLUSTERS, CHECK-IN DESKS & CATERING ---
       const workhorseGroup = new THREE.Group();
@@ -372,6 +375,15 @@ export default function StoryScene3D({
       alertBeacon2.position.set(3.8, 1.1, 1.25);
       scene.add(alertBeacon2);
 
+      // Local glowing scan rings targeting the backup generator bay
+      const genRingMat = track(
+        new THREE.MeshBasicMaterial({ color: '#EA580C', transparent: true, opacity: 0.78 })
+      );
+      const genScanRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.98, 0.032, 10, 48)), genRingMat);
+      genScanRing.rotation.x = Math.PI / 2;
+      genScanRing.position.set(-4.0, 0.42, -2.5);
+      scene.add(genScanRing);
+
       // Camera orbit state
       let currTheta = PHASE_CAMERA.approved.theta;
       let currPhi = PHASE_CAMERA.approved.phi;
@@ -504,6 +516,21 @@ export default function StoryScene3D({
           alertBeacon2.position.y = 1.05 + Math.cos(t * 4) * 0.14;
         }
 
+        // Focused generator bay inspection ring
+        if (phase === 'reviewing' || phase === 'fixing' || phase === 'approved_with_warnings') {
+          genScanRing.visible = true;
+          genScanRing.position.y = 0.25 + ((Math.sin(t * 3.1) + 1) * 0.5) * 0.55;
+          genRingMat.color.set('#EA580C');
+          genRingMat.opacity = 0.85;
+        } else if (phase === 'approved') {
+          genScanRing.visible = true;
+          genScanRing.position.y = 0.14;
+          genRingMat.color.set('#22C55E');
+          genRingMat.opacity = 0.6;
+        } else {
+          genScanRing.visible = false;
+        }
+
         // Projector glow intensifies when approved
         screenMat.emissiveIntensity = phase === 'approved' ? 0.65 : 0.3;
 
@@ -574,9 +601,9 @@ export default function StoryScene3D({
           </div>
         )}
 
-        {/* Color Legend Overlay */}
-        <div className="pointer-events-none absolute bottom-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex flex-wrap items-center gap-3 px-2.5 py-1 rounded-md bg-sidebar/80 border border-sidebar-surface backdrop-blur-sm text-[11px] font-mono text-sidebar-muted">
+        {/* Color Legend + Optional Floating Donut Telemetry Card */}
+        <div className="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-3">
+          <div className="inline-flex flex-wrap items-center gap-3 px-2.5 py-1 rounded-md bg-sidebar/85 border border-sidebar-surface backdrop-blur-sm text-[11px] font-mono text-sidebar-muted">
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-agent-mastermind" /> Stage
             </span>
@@ -590,6 +617,80 @@ export default function StoryScene3D({
               <span className="w-2 h-2 rounded-full bg-approved" /> Backup &amp; Verified
             </span>
           </div>
+
+          {showBudgetOverlay && (
+            <div className="hidden sm:flex items-center gap-3 px-3 py-2.5 rounded-lg bg-surface-container-lowest/95 border border-outline-variant shadow-xl backdrop-blur-sm text-on-surface shrink-0">
+              <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true" className="shrink-0">
+                <circle cx="23" cy="23" r="16" fill="none" stroke="#E2E8F0" strokeWidth="7" />
+                <circle
+                  cx="23"
+                  cy="23"
+                  r="16"
+                  fill="none"
+                  stroke="#4F46E5"
+                  strokeWidth="7"
+                  strokeDasharray="38 101"
+                  strokeDashoffset="25"
+                />
+                <circle
+                  cx="23"
+                  cy="23"
+                  r="16"
+                  fill="none"
+                  stroke="#14B8A6"
+                  strokeWidth="7"
+                  strokeDasharray="35 101"
+                  strokeDashoffset="-14"
+                />
+                <circle
+                  cx="23"
+                  cy="23"
+                  r="16"
+                  fill="none"
+                  stroke="#EA580C"
+                  strokeWidth="7"
+                  strokeDasharray="24 101"
+                  strokeDashoffset="-50"
+                />
+              </svg>
+              <div className="flex flex-col gap-1 min-w-[106px]">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] text-on-surface-variant tabular-nums">
+                  <span className="w-1.5 h-1.5 rounded-full bg-agent-mastermind" />
+                  <span>₹80,000 cap</span>
+                </div>
+                <div className="flex items-center gap-1.5 font-mono text-[10px] text-on-surface-variant tabular-nums">
+                  <span className="w-1.5 h-1.5 rounded-full bg-agent-workhorse" />
+                  <span>5% reserve</span>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 self-start px-2 py-0.5 rounded-full font-label text-[10px] ${
+                    storyPhase === 'approved'
+                      ? 'bg-success-container text-on-success-container'
+                      : storyPhase === 'reviewing' || storyPhase === 'approved_with_warnings'
+                      ? 'bg-agent-advocate-container text-on-agent-advocate-container'
+                      : 'bg-primary-container text-on-primary-container'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                    {storyPhase === 'approved'
+                      ? 'check_circle'
+                      : storyPhase === 'reviewing'
+                      ? 'policy'
+                      : 'autorenew'}
+                  </span>
+                  {storyPhase === 'approved'
+                    ? 'Approved'
+                    : storyPhase === 'reviewing'
+                    ? 'Risk Scan'
+                    : storyPhase === 'fixing'
+                    ? 'Fixing Step'
+                    : storyPhase === 'building'
+                    ? 'Building Ops'
+                    : 'Architecting'}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
