@@ -1,0 +1,173 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidUserFields(data) {
+      return data.email is string &&
+        data.email.size() > 0 &&
+        data.email.size() <= 200 &&
+        data.displayName is string &&
+        data.displayName.size() <= 120 &&
+        data.role in ['user', 'admin'];
+    }
+
+    function isValidPlan(data) {
+      return data.keys().hasAll([
+          'userId',
+          'input',
+          'schedule',
+          'budget',
+          'checklist',
+          'risks',
+          'status',
+          'revisionRounds',
+          'agentLog'
+        ]) &&
+        data.userId is string &&
+        data.userId.size() > 0 &&
+        data.userId.size() <= 128 &&
+        data.input is map &&
+        data.input.keys().hasAll(['eventType', 'name', 'date', 'budget', 'guests']) &&
+        data.input.eventType is string &&
+        data.input.eventType.size() > 0 &&
+        data.input.eventType.size() <= 80 &&
+        data.input.name is string &&
+        data.input.name.size() > 0 &&
+        data.input.name.size() <= 160 &&
+        data.input.date is string &&
+        data.input.date.size() <= 40 &&
+        data.input.budget is number &&
+        data.input.budget > 0 &&
+        data.input.budget <= 1000000000 &&
+        data.input.guests is int &&
+        data.input.guests >= 1 &&
+        data.input.guests <= 1000000 &&
+        (!('requirements' in data.input) || (data.input.requirements is string && data.input.requirements.size() <= 2000)) &&
+        data.schedule is list &&
+        data.schedule.size() <= 100 &&
+        data.budget is list &&
+        data.budget.size() <= 50 &&
+        data.checklist is list &&
+        data.checklist.size() <= 150 &&
+        data.risks is list &&
+        data.risks.size() <= 100 &&
+        data.agentLog is list &&
+        data.agentLog.size() <= 200 &&
+        data.status in ['draft', 'reviewing', 'needs_fix', 'approved', 'approved_with_warnings'] &&
+        data.revisionRounds is int &&
+        data.revisionRounds >= 0 &&
+        data.revisionRounds <= 10;
+    }
+
+    function isValidTemplate(data) {
+      return data.keys().hasAll(['budgetSplit', 'defaultChecklist', 'typicalDurationHours']) &&
+        data.budgetSplit is map &&
+        data.budgetSplit.size() > 0 &&
+        data.budgetSplit.size() <= 20 &&
+        data.defaultChecklist is list &&
+        data.defaultChecklist.size() <= 50 &&
+        data.typicalDurationHours is number &&
+        data.typicalDurationHours > 0 &&
+        data.typicalDurationHours <= 72 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    function isValidAgentConfig(data) {
+      return data.keys().hasAll(['mastermind', 'workhorse', 'devilsAdvocate', 'maxRounds', 'strictness']) &&
+        data.mastermind is map &&
+        data.workhorse is map &&
+        data.devilsAdvocate is map &&
+        data.maxRounds is int &&
+        data.maxRounds >= 1 &&
+        data.maxRounds <= 5 &&
+        data.strictness in ['lenient', 'balanced', 'strict'];
+    }
+
+    function isValidIssueStat(data) {
+      return data.keys().hasAll(['category', 'eventType', 'count']) &&
+        data.category is string &&
+        data.category.size() > 0 &&
+        data.category.size() <= 120 &&
+        data.eventType is string &&
+        data.eventType.size() > 0 &&
+        data.eventType.size() <= 80 &&
+        data.count is int &&
+        data.count >= 1;
+    }
+
+    // --- users/{uid} ---
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      // Users can create their own profile ONLY with role == "user"
+      allow create: if isOwner(uid) &&
+        isValidUserFields(request.resource.data) &&
+        request.resource.data.role == 'user';
+      // Users can update their own doc but can NEVER change their own role.
+      // Admins can update user roles ("user" | "admin").
+      allow update: if isValidUserFields(request.resource.data) && (
+        (isOwner(uid) && request.resource.data.role == resource.data.role) ||
+        isAdmin()
+      );
+      allow delete: if false;
+    }
+
+    // --- plans/{planId} ---
+    match /plans/{planId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        isValidPlan(request.resource.data);
+      allow update: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin()) &&
+        request.resource.data.userId == resource.data.userId &&
+        isValidPlan(request.resource.data);
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // --- templates/{eventType} ---
+    match /templates/{eventType} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidTemplate(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // --- config/agents ---
+    match /config/agents {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidAgentConfig(request.resource.data);
+      allow delete: if false;
+    }
+
+    // --- issueStats/{id} ---
+    match /issueStats/{statId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn() && isValidIssueStat(request.resource.data);
+      allow update: if isSignedIn() &&
+        isValidIssueStat(request.resource.data) &&
+        request.resource.data.count >= resource.data.count &&
+        request.resource.data.count <= resource.data.count + 25;
+      allow delete: if isAdmin();
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
